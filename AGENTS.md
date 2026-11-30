@@ -14,6 +14,13 @@ Os dados começam do zero na plataforma. Vendas, pedidos, visitas e anúncios v�
 
 Fora do escopo agora: pós-venda (perguntas e mensagens), projeção de vendas, chatbot, escrita na API (alterar preço ou estoque no ML).
 
+## Decisões aprovadas em 30/11/2026
+- Área pública institucional e vitrine com compra no Mercado Livre; checkout interno e cadastro de clientes serão descontinuados.
+- Dados legados são fictícios e descartáveis. Não importar nem exigir backup desses registros; proteger os dados reais desde o início da nova operação.
+- Resultado financeiro deve considerar produto, tarifas, impostos, frete, embalagem e despesas operacionais, sem duplicar deduções. Distinguir valores conhecidos, estimados e pendentes; nunca tratar custo ausente como zero.
+- Estoque centralizado por produto/variação, com Full, próprio e movimentações claramente separados. Aplicar IHC: origem visível, ações inequívocas, prevenção de erro e confirmação de movimentações.
+- API do Mercado Livre é o caminho principal; importação de relatório é contingência quando a conexão não estiver disponível.
+
 ## Estado atual
 Django 6.1 no ar em https://carvalhos.up.railway.app (Railway + Postgres). Já existem: login e cadastro, produtos (model `Servico`, rótulo Produto), pedidos internos, custos fixo e variável, entrada de estoque em lote (tela e CSV), relatórios, exportação Excel e 26 testes. O Supabase só guarda a equipe e será removido.
 
@@ -26,9 +33,9 @@ Django 6.1 no ar em https://carvalhos.up.railway.app (Railway + Postgres). Já e
 - Erros em Sentry (DSN em variável). Estáticos com WhiteNoise. Servidor gunicorn.
 
 ## Regras que não podem ser quebradas
-1. Produção está no ar com usuários reais. Nunca commitar na `main`. Um PR por história, com testes passando.
+1. A implantação atual contém apenas dados de teste; a nova operação receberá usuários e dados reais. Nunca commitar na `main`. Um PR por história, com testes passando.
 2. Migrações retrocompatíveis (adicionar antes de remover). Não renomear tabelas agora: `Servico` continua no banco; mude só rótulos e URLs.
-3. Todo PR com migração avisa no corpo que é preciso tirar backup do Postgres antes do merge.
+3. Após o início da operação real, todo PR com migração avisa no corpo que é preciso tirar backup do Postgres antes do merge.
 4. Segredos só em variáveis de ambiente. Nunca em código, issue, log ou captura de tela.
 5. Webhook do Mercado Livre: validar, gravar o evento, enfileirar e responder 200 em menos de 500 ms. Processar fora da requisição e de forma idempotente.
 6. Sincronização com o Mercado Livre é somente leitura nesta fase.

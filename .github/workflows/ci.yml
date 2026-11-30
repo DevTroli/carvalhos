@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, fundacao]
+
+permissions:
+  contents: read
+
+jobs:
+  django:
+    name: Django / Postgres
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: carvalhos_ci
+          POSTGRES_USER: carvalhos
+          POSTGRES_PASSWORD: ci-only-disposable
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U carvalhos -d carvalhos_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DEBUG: '1'
+      SECRET_KEY: ci-only-not-a-production-key-0123456789-abcdefghijklmnopqrstuvwxyz
+      DATABASE_URL: postgresql://carvalhos:ci-only-disposable@localhost:5432/carvalhos_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - run: pip install -r requirements.lock
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py migrate --noinput
+      - run: python manage.py test --noinput
+      - run: python manage.py collectstatic --noinput
+      - run: python manage.py check --deploy --fail-level WARNING
+        env:
+          DEBUG: '0'
