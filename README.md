@@ -11,13 +11,18 @@ Vitrine pública e central de gestão da Carvalhos (loja do Mercado Livre). Proj
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env        # preencha SUPABASE_URL e SUPABASE_KEY
+pip install -r requirements.lock
+cp .env.example .env        # DEBUG=1 local; Supabase é integração legada opcional
 python manage.py migrate
 python manage.py seed_demo --usuarios   # dados de exemplo + admin/cliente de teste
 python manage.py runserver
 python manage.py test
 ```
+
+Use Python 3.13. A configuração, CI e preparação de homologação estão em
+[docs/OPERACAO.md](docs/OPERACAO.md). O escopo aprovado da nova operação está em
+[AGENTS.md](AGENTS.md): vitrine pública com compra no Mercado Livre e gestão
+interna de vendas, anúncios e estoques. A integração abaixo ainda é legada.
 
 ## Supabase (banco remoto da Equipe)
 

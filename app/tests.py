@@ -57,6 +57,16 @@ class Acesso(Base):
             self.assertEqual(r.status_code, 302, nome)
             self.assertIn("/login/", r["Location"], nome)
 
+    def test_cliente_nao_acessa_gestao(self):
+        self.client.force_login(self.cliente)
+        for nome in ("servicos", "contatos", "integrantes", "relatorios",
+                     "entrada_estoque", "custos", "exportar_excel"):
+            with self.subTest(rota=nome):
+                self.assertEqual(self.client.get(reverse(nome)).status_code, 403)
+        response = self.client.post(reverse("addServicos"), {"nome": "Bloqueado"})
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Servico.objects.filter(nome="Bloqueado").exists())
+
     def test_exclusao_so_por_post(self):
         self.client.force_login(self.cliente)
         self.assertEqual(self.client.get(reverse("delServicos", args=[self.prod.id])).status_code, 405)
@@ -116,7 +126,7 @@ class Pedidos(Base):
 class Produtos(Base):
     def setUp(self):
         super().setUp()
-        self.client.force_login(self.cliente)
+        self.client.force_login(self.admin)
 
     def test_crud(self):
         dados = {"nome": "Colher", "descricao": "", "preco_custo": "5", "preco": "20", "estoque": 3,
@@ -164,7 +174,7 @@ class Estoque(Base):
 
     def test_formulario_e_csv(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
-        self.client.force_login(self.cliente)
+        self.client.force_login(self.admin)
         self.client.post(reverse("entrada_estoque"), {"produto": [self.prod.id, ""], "quantidade": ["3", ""], "custo": ["45,50", ""]})
         self.prod.refresh_from_db(); self.assertEqual(self.prod.estoque, 8)
         csv = "produto;quantidade;custo_unitario\r\nTábua;2;40,00\r\n".encode()
@@ -183,7 +193,7 @@ class Custos(Base):
         self.assertEqual(ind["ponto_equilibrio"], 25)
 
     def test_relatorios_e_excel(self):
-        self.client.force_login(self.cliente)
+        self.client.force_login(self.admin)
         Custo.objects.create(descricao="Aluguel", tipo="fixo", valor=1000, data="2026-11-01")
         self.assertEqual(self.client.get(reverse("relatorios")).status_code, 200)
         self.assertEqual(self.client.get(reverse("custos")).status_code, 200)
@@ -194,7 +204,7 @@ class Custos(Base):
 
 class Equipe(Base):
     def test_editar_integrante(self):
-        self.client.force_login(self.cliente)
+        self.client.force_login(self.admin)
         with mock.patch("app.views.equipe.obter_integrante", return_value=EQUIPE[0]), \
              mock.patch("app.views.equipe.atualizar_integrante") as up:
             self.assertContains(self.client.get(reverse("editIntegrante", args=[1])), "Mariana")

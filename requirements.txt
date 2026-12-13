@@ -1,3 +1,4 @@
+-c requirements.lock
 Django>=6.1,<6.2
 djangorestframework>=3.16
 requests>=2.32

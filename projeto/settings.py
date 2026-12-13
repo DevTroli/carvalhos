@@ -9,6 +9,7 @@ from pathlib import Path
 
 import dj_database_url
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -19,7 +20,11 @@ def env_list(nome, padrao=""):
 
 
 DEBUG = os.getenv("DEBUG", "0") == "1"
-SECRET_KEY = os.getenv("SECRET_KEY") or "dev-only-insecure-key-troque-em-producao"
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("Configure SECRET_KEY quando DEBUG=0.")
+    SECRET_KEY = "dev-only-insecure-key-troque-em-producao"
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
@@ -29,8 +34,8 @@ _railway = os.getenv("RAILWAY_PUBLIC_DOMAIN")
 if _railway:
     ALLOWED_HOSTS.append(_railway)
     CSRF_TRUSTED_ORIGINS.append(f"https://{_railway}")
-if os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("RAILWAY_PUBLIC_DOMAIN"):
-    ALLOWED_HOSTS.append(".up.railway.app")
+if os.getenv("RAILWAY_ENVIRONMENT"):
+    ALLOWED_HOSTS.append("healthcheck.railway.app")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -129,3 +134,10 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "3600"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+
+# A sonda interna precisa funcionar por HTTP sem redirecionamento.
+SECURE_REDIRECT_EXEMPT = [r"^saude/$"]
